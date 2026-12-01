@@ -140,11 +140,43 @@ def create_txconfig():
     click.echo(f"Create: {target}")
 
 
+def set_minimum_perc(config_path, section, minimum_perc):
+    """
+    Set `minimum_perc` of the `section` resource in the `config_path` file.
+
+    `tx add` has no option to set `minimum_perc`, so it is rewritten afterwards.
+    Only the given section is touched, other lines are kept as they are.
+    """
+    with open(config_path, encoding="utf-8", newline="") as f:
+        lines = f.read().splitlines(keepends=True)
+
+    in_section = False
+    found = False
+    for i, line in enumerate(lines):
+        stripped = line.strip()
+        if stripped.startswith("["):
+            in_section = stripped == f"[{section}]"
+        elif in_section and re.match(r"minimum_perc\s*=", stripped):
+            newline = line[len(line.rstrip("\r\n")) :]
+            lines[i] = f"minimum_perc = {minimum_perc}{newline}"
+            found = True
+
+    if found:
+        with open(config_path, "w", encoding="utf-8", newline="") as f:
+            f.writelines(lines)
+
+
 def update_txconfig_resources(
-    transifex_organization_name, transifex_project_name, locale_dir, pot_dir
+    transifex_organization_name,
+    transifex_project_name,
+    locale_dir,
+    pot_dir,
+    minimum_perc=0,
 ):
     """
     Update resource sections of `./.tx/config`.
+
+    If `minimum_perc` is not 0, it is set to the added resources.
     """
     check_transifex_cli_installed()
 
@@ -187,5 +219,11 @@ def update_txconfig_resources(
                 lv = locals()
                 cmd = [arg % lv for arg in cmd_tmpl]
                 subprocess.check_output(cmd, shell=False)
+                if minimum_perc:
+                    section = (
+                        f"o:{transifex_organization_name}"
+                        f":p:{transifex_project_name}:r:{resource_slug}"
+                    )
+                    set_minimum_perc(".tx/config", section, minimum_perc)
             else:
                 click.echo(f"{pot_path} is empty, skipped")

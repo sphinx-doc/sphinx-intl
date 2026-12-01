@@ -75,6 +75,53 @@ def test_update_txconfig_resources_with_config(home_in_temp, temp):
     assert re.search(r'\nresource_name += README\n', data)
 
 
+def test_update_txconfig_resources_with_minimum_perc(home_in_temp, temp):
+    tx_dir = temp / '.tx'
+    tx_dir.makedirs()
+    (tx_dir / 'config').write_text(dedent("""\
+    [main]
+    host = https://www.transifex.com
+
+    """))
+
+    (temp / '_build' / 'locale').copytree(temp / 'locale' / 'pot')
+
+    r1 = runner.invoke(commands.update_txconfig_resources,
+                       [
+                           '--transifex-organization-name', 'eggs-org',
+                           '--transifex-project-name', 'ham-project',
+                           '-d', 'locale',
+                           '--minimum-perc', '25',
+                       ])
+    assert r1.exit_code == 0
+
+    data = (tx_dir / 'config').text()
+    assert re.search(r'\[o:eggs-org:p:ham-project:r:README\]', data)
+    assert re.search(r'\nminimum_perc += 25\n', data)
+    assert not re.search(r'\nminimum_perc += 0\n', data)
+
+
+def test_update_txconfig_resources_minimum_perc_default(home_in_temp, temp):
+    tx_dir = temp / '.tx'
+    tx_dir.makedirs()
+    (tx_dir / 'config').write_text(dedent("""\
+    [main]
+    host = https://www.transifex.com
+
+    """))
+
+    (temp / '_build' / 'locale').copytree(temp / 'locale' / 'pot')
+
+    r1 = runner.invoke(commands.update_txconfig_resources,
+                       [
+                           '--transifex-organization-name', 'eggs-org',
+                           '--transifex-project-name', 'ham-project',
+                           '-d', 'locale',
+                       ])
+    assert r1.exit_code == 0
+    assert re.search(r'\nminimum_perc += 0\n', (tx_dir / 'config').text())
+
+
 def test_update_txconfig_resources_with_pot_dir_argument(home_in_temp, temp):
     tx_dir = temp / '.tx'
     tx_dir.makedirs()
