@@ -73,7 +73,13 @@ def _update_single_file(update_item: UpdateItem):
 
 
 def update(
-    locale_dir, pot_dir, languages, line_width=76, ignore_obsolete=False, jobs=0
+    locale_dir,
+    pot_dir,
+    languages,
+    line_width=76,
+    ignore_obsolete=False,
+    jobs=0,
+    quiet=False,
 ):
     """
     Update specified language's po files from pot.
@@ -84,6 +90,7 @@ def update(
     :param number line_width: maximum line width of po files
     :param bool ignore_obsolete: ignore obsolete entries in po files
     :param number jobs: number of CPUs to use
+    :param bool quiet: do not print a message for each po file
     :return: {'create': 0, 'update': 0, 'notchanged': 0}
     :rtype: dict
     """
@@ -111,6 +118,8 @@ def update(
     with mp.Pool(processes=jobs or None) as pool:
         for result in pool.imap_unordered(_update_single_file, to_translate):
             status[result.status] += 1
+            if quiet:
+                continue
             if result.status == "update":
                 click.echo(
                     f"Update: {result.po_file} +{result.added}, -{result.deleted}"
@@ -123,13 +132,14 @@ def update(
     return status
 
 
-def build(locale_dir, output_dir, languages):
+def build(locale_dir, output_dir, languages, quiet=False):
     """
     Build specified language's po files into mo.
 
     :param unicode locale_dir: path for locale directory
     :param unicode output_dir: path for mo output directory
     :param tuple languages: languages to update po files
+    :param bool quiet: do not print a message for each mo file
     :return: None
     """
     for lang in languages:
@@ -151,7 +161,8 @@ def build(locale_dir, output_dir, languages):
                     mo_file
                 ) > os.path.getmtime(po_file):
                     continue
-                click.echo(f"Build: {mo_file}")
+                if not quiet:
+                    click.echo(f"Build: {mo_file}")
                 cat = c.load_po(po_file)
                 c.write_mo(mo_file, cat)
 
