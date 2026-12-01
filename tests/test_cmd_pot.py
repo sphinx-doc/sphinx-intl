@@ -34,6 +34,19 @@ def test_update_simple(temp):
     assert r1.exit_code == 0
 
 
+def test_update_quiet(temp):
+    r1 = runner.invoke(commands.update,
+                       ['-d', 'locale', '-p', '_build/locale', '-l', 'ja', '--quiet'])
+    assert r1.exit_code == 0
+    assert r1.output == ''
+    assert os.path.exists(os.path.join('locale', 'ja', 'LC_MESSAGES', 'README.po'))
+
+    r2 = runner.invoke(commands.update,
+                       ['-d', 'locale', '-p', '_build/locale', '-l', 'ja', '-q'])
+    assert r2.exit_code == 0
+    assert r2.output == ''
+
+
 def test_update_difference_detect(temp):
     r1 = runner.invoke(commands.update, ['-d', 'locale', '-p', '_build/locale', '-l', 'ja'])
     assert r1.exit_code == 0
@@ -204,3 +217,18 @@ def test_stat_fails_when_a_message_is_fuzzy(temp):
 def test_build(temp):
     result = runner.invoke(commands.build, ['--locale-dir', 'locale'])
     assert result.exit_code == 0
+
+
+def test_build_quiet(temp):
+    r1 = runner.invoke(commands.update, ['-d', 'locale', '-p', '_build/locale', '-l', 'ja'])
+    assert r1.exit_code == 0
+
+    r2 = runner.invoke(commands.build, ['-d', 'locale', '-l', 'ja'])
+    assert r2.exit_code == 0
+    assert 'Build:' in r2.output
+
+    os.remove(os.path.join('locale', 'ja', 'LC_MESSAGES', 'README.mo'))
+    r3 = runner.invoke(commands.build, ['-d', 'locale', '-l', 'ja', '--quiet'])
+    assert r3.exit_code == 0
+    assert r3.output == ''
+    assert os.path.exists(os.path.join('locale', 'ja', 'LC_MESSAGES', 'README.mo'))

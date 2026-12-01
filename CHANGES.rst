@@ -14,6 +14,9 @@ Incompatibility
 Features
 --------
 
+* #105: update, build: Add ``-q``/``--quiet`` option to suppress the
+  per-file output messages.
+
 Bug Fixes
 ---------
 

@@ -176,6 +176,16 @@ option_no_obsolete = click.option(
     help="Remove obsolete #~ messages.",
 )
 
+option_quiet = click.option(
+    "-q",
+    "--quiet",
+    envvar=ENVVAR_PREFIX + "_QUIET",
+    is_flag=True,
+    default=False,
+    help="Suppress normal output messages (one line per file). "
+    "Errors and warnings are still shown.",
+)
+
 option_transifex_token = click.option(
     "--transifex-token",
     envvar=ENVVAR_PREFIX + "_TRANSIFEX_TOKEN",
@@ -281,7 +291,8 @@ def main(ctx, config, tag):
 @option_line_width
 @option_no_obsolete
 @option_jobs
-def update(locale_dir, pot_dir, language, line_width, no_obsolete, jobs):
+@option_quiet
+def update(locale_dir, pot_dir, language, line_width, no_obsolete, jobs, quiet):
     """
     Update specified language's po files from pot.
 
@@ -316,6 +327,7 @@ def update(locale_dir, pot_dir, language, line_width, no_obsolete, jobs):
         line_width,
         ignore_obsolete=no_obsolete,
         jobs=jobs,
+        quiet=quiet,
     )
 
 
@@ -323,7 +335,8 @@ def update(locale_dir, pot_dir, language, line_width, no_obsolete, jobs):
 @option_locale_dir
 @option_output_dir
 @option_language
-def build(locale_dir, output_dir, language):
+@option_quiet
+def build(locale_dir, output_dir, language, quiet):
     """
     Build specified language's po files into mo.
     """
@@ -336,7 +349,7 @@ def build(locale_dir, output_dir, language):
     ):
         output_dir = locale_dir
 
-    basic.build(locale_dir, output_dir, languages)
+    basic.build(locale_dir, output_dir, languages, quiet=quiet)
 
 
 @main.command()
