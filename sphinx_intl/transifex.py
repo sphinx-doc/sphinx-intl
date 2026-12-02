@@ -40,6 +40,16 @@ host = https://www.transifex.com
 # utility functions
 
 
+def to_posix_path(path):
+    """
+    Convert OS specific path separators to '/' to get a stable `.tx/config`.
+    """
+    path = str(path)
+    if os.sep != "/":
+        path = path.replace(os.sep, "/")
+    return path
+
+
 def normalize_resource_name(name):
     # replace path separator with '--'
     name = re.sub(r"[\\/]", "--", name)
@@ -180,11 +190,15 @@ def update_txconfig_resources(
         item_show_func=lambda p: str(p),
     ) as progress_bar:
         for pot_path in progress_bar:
-            resource_path = str(pot_path.relative_to(pot_dir).with_suffix(""))
+            resource_path = pot_path.relative_to(pot_dir).with_suffix("").as_posix()
             resource_slug = resource_name = normalize_resource_name(resource_path)
             pot = load_po(str(pot_path))
             if len(pot):
-                lv = locals()
+                lv = dict(
+                    locals(),
+                    locale_dir=to_posix_path(locale_dir),
+                    pot_dir=to_posix_path(pot_dir),
+                )
                 cmd = [arg % lv for arg in cmd_tmpl]
                 subprocess.check_output(cmd, shell=False)
             else:
