@@ -12,7 +12,7 @@ from textwrap import dedent
 
 from click.testing import CliRunner
 
-from sphinx_intl import commands
+from sphinx_intl import commands, transifex
 
 runner = CliRunner()
 
@@ -203,3 +203,40 @@ def test_update_txconfig_resources_with_potfile_including_path_separators(home_i
     data = (tx_dir / 'config').text()
     assert re.search(r'\[o:eggs-org:p:ham-project-com:r:example--document\]', data)
     assert re.search(r'\nresource_name += example--document\n', data)
+
+
+def test_to_posix_path(monkeypatch):
+    monkeypatch.setattr(transifex.os, 'sep', '\\')
+    assert transifex.to_posix_path('locale\\ja') == 'locale/ja'
+    assert transifex.to_posix_path('_build/locale') == '_build/locale'
+
+    monkeypatch.setattr(transifex.os, 'sep', '/')
+    assert transifex.to_posix_path('_build/locale') == '_build/locale'
+
+
+def test_update_txconfig_resources_uses_forward_slashes(home_in_temp, temp):
+    tx_dir = temp / '.tx'
+    tx_dir.makedirs()
+    (tx_dir / 'config').write_text(dedent("""\
+    [main]
+    host = https://www.transifex.com
+    """))
+
+    (temp / '_build' / 'locale').copytree(temp / 'locale' / 'pot')
+    readme = (temp / '_build' / 'locale' / 'README.pot').text()
+    (temp / '_build' / 'locale' / 'example').makedirs()
+    (temp / '_build' / 'locale' / 'example' / 'document.pot').write_text(readme)
+
+    r1 = runner.invoke(commands.main,
+                       ['update-txconfig-resources',
+                        '-d', 'locale',
+                        '-p', '_build/locale',
+                        '--transifex-organization-name', 'eggs-org',
+                        '--transifex-project-name', 'ham-project',
+                        ])
+    assert r1.exit_code == 0
+
+    data = (tx_dir / 'config').text()
+    assert '\\' not in data
+    assert re.search(r'file_filter\W*=\W*locale/<lang>/LC_MESSAGES/example/document.po', data)
+    assert re.search(r'source_file\W*=\W*_build/locale/example/document.pot', data)
