@@ -72,6 +72,30 @@ def _update_single_file(update_item: UpdateItem):
         return UpdateResult(update_item.po_file, "create")
 
 
+def check_syntax(locale_dir, languages):
+    """
+    Check the syntax of the existing po files of the specified languages.
+
+    :param unicode locale_dir: path for locale directory
+    :param tuple languages: languages to check po files
+    :return: {'FILENAME': [(line number, message), ...], ...}, only for files that
+             have errors
+    :rtype: dict
+    """
+    result = {}
+    for lang in languages:
+        lang_dir = os.path.join(locale_dir, lang)
+        for dirpath, _dirnames, filenames in os.walk(lang_dir):
+            for filename in sorted(filenames):
+                if os.path.splitext(filename)[1] != ".po":
+                    continue
+                po_file = os.path.join(dirpath, filename)
+                errors = c.check_po_syntax(po_file)
+                if errors:
+                    result[po_file] = errors
+    return result
+
+
 def update(
     locale_dir, pot_dir, languages, line_width=76, ignore_obsolete=False, jobs=0
 ):

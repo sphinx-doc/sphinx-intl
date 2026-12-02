@@ -1,6 +1,13 @@
 import os
+import re
 
 from babel.messages import mofile, pofile
+
+_STRING_RE = r'"(?:[^"\\]|\\.)*"'
+_STRING_LINE = re.compile(rf"^{_STRING_RE}$")
+_KEYWORD_LINE = re.compile(
+    rf"^(msgctxt|msgid_plural|msgid|msgstr\[\d+\]|msgstr)\s*({_STRING_RE})?$"
+)
 
 
 def load_po(filename, **kwargs):
@@ -19,6 +26,79 @@ def load_po(filename, **kwargs):
     # read_po function.
     with open(filename, "rb") as f:  # FIXME: encoding VS charset
         return pofile.read_po(f, charset=charset, **kwargs)
+
+
+def check_po_syntax(filename):
+    """check the syntax of a po/pot file without loading it
+
+    babel's parser silently accepts some invalid files (for example a repeated
+    ``msgstr``), so the entry structure is checked here.
+
+    :param unicode filename: path to po/pot file
+    :return: list of ``(line number, message)`` tuples, empty if no error found
+    :rtype: list
+    """
+    with open(filename, "rb") as f:
+        text = f.read().decode("utf-8", errors="replace")
+    text = text.removeprefix("\ufeff")
+
+    errors = []
+    # state is the last keyword of the entry being read: None means that no entry is
+    # being read (at the start of the file, or an entry was just completed).
+    state = None
+    for lineno, line in enumerate(text.splitlines(), 1):
+        line = line.strip()
+        if not line:
+            continue
+        if line.startswith("#"):
+            if state in ("msgstr", "msgstr[]"):
+                state = None
+            continue
+
+        if _STRING_LINE.match(line):
+            if state is None:
+                errors.append((lineno, "unexpected string, no keyword before it"))
+            continue
+
+        m = _KEYWORD_LINE.match(line)
+        if not m or m.group(2) is None:
+            head = re.match(r"^(msgctxt|msgid_plural|msgid|msgstr(?:\[\d+\])?)\b", line)
+            if head:
+                what = "missing string" if m else "unterminated or invalid string"
+                errors.append((lineno, f"{what} after {head.group(1)}"))
+                # go on as if the line was valid to avoid follow-up errors
+                state = (
+                    "msgstr[]" if head.group(1).startswith("msgstr[") else head.group(1)
+                )
+            else:
+                errors.append((lineno, "syntax error, unknown keyword"))
+            continue
+
+        keyword = m.group(1)
+        if keyword.startswith("msgstr["):
+            keyword = "msgstr[]"
+
+        if keyword == "msgctxt":
+            expected = state in (None, "msgstr", "msgstr[]")
+        elif keyword == "msgid":
+            expected = state in (None, "msgctxt", "msgstr", "msgstr[]")
+        elif keyword in ("msgid_plural", "msgstr"):
+            expected = state == "msgid"
+        else:  # msgstr[N]
+            expected = state in ("msgid_plural", "msgstr[]")
+
+        if not expected:
+            if state is None:
+                errors.append((lineno, f"{m.group(1)} without a preceding msgid"))
+            elif keyword == "msgstr" and state in ("msgstr", "msgstr[]"):
+                errors.append((lineno, "duplicate msgstr"))
+            else:
+                errors.append((lineno, f"unexpected {m.group(1)} after {state}"))
+        state = keyword
+
+    if state in ("msgctxt", "msgid", "msgid_plural"):
+        errors.append((len(text.splitlines()), f"missing msgstr after {state}"))
+    return errors
 
 
 def dump_po(filename, catalog, **kwargs):

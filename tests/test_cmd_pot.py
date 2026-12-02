@@ -34,6 +34,33 @@ def test_update_simple(temp):
     assert r1.exit_code == 0
 
 
+def test_update_syntax_error(temp):
+    args = ['-d', 'locale', '-p', '_build/locale', '-l', 'ja']
+    r1 = runner.invoke(commands.update, args)
+    assert r1.exit_code == 0
+
+    po_file = os.path.join('locale', 'ja', 'LC_MESSAGES', 'README.po')
+    with open(po_file, 'a') as f:
+        f.write('msgstr "a second msgstr"\n')
+    with open(po_file) as f:
+        broken = f.read()
+    with open('_build/locale/README.pot', 'a') as f:
+        f.write('\nmsgid "test1"\nmsgstr ""\n')
+
+    r2 = runner.invoke(commands.update, args)
+    assert r2.exit_code != 0
+    assert 'README.po' in r2.output
+    assert 'duplicate msgstr' in r2.output
+    assert 'nothing was updated' in r2.output
+    with open(po_file) as f:
+        assert f.read() == broken
+
+    r3 = runner.invoke(commands.update, args + ['--no-check-syntax'])
+    assert r3.exit_code == 0
+    with open(po_file) as f:
+        assert f.read() != broken
+
+
 def test_update_difference_detect(temp):
     r1 = runner.invoke(commands.update, ['-d', 'locale', '-p', '_build/locale', '-l', 'ja'])
     assert r1.exit_code == 0
