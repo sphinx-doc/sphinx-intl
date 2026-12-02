@@ -176,6 +176,15 @@ option_no_obsolete = click.option(
     help="Remove obsolete #~ messages.",
 )
 
+option_check_syntax = click.option(
+    "--check-syntax/--no-check-syntax",
+    envvar=ENVVAR_PREFIX + "_CHECK_SYNTAX",
+    default=True,
+    show_default=True,
+    help="Check the syntax of the existing po files before updating them. "
+    "Nothing is updated if an error is found.",
+)
+
 option_transifex_token = click.option(
     "--transifex-token",
     envvar=ENVVAR_PREFIX + "_TRANSIFEX_TOKEN",
@@ -281,7 +290,8 @@ def main(ctx, config, tag):
 @option_line_width
 @option_no_obsolete
 @option_jobs
-def update(locale_dir, pot_dir, language, line_width, no_obsolete, jobs):
+@option_check_syntax
+def update(locale_dir, pot_dir, language, line_width, no_obsolete, jobs, check_syntax):
     """
     Update specified language's po files from pot.
 
@@ -308,6 +318,18 @@ def update(locale_dir, pot_dir, language, line_width, no_obsolete, jobs):
             "directory."
         )
         raise click.BadParameter(msg, param_hint="language")
+
+    if check_syntax:
+        errors = basic.check_syntax(locale_dir, languages)
+        if errors:
+            for po_file, file_errors in errors.items():
+                for lineno, message in file_errors:
+                    click.echo(f"{po_file}:{lineno}: {message}", err=True)
+            raise click.ClickException(
+                f"Syntax errors were found in {len(errors)} po file(s), "
+                "nothing was updated. Fix them, or use --no-check-syntax to skip "
+                "this check."
+            )
 
     basic.update(
         locale_dir,

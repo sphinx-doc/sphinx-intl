@@ -14,6 +14,10 @@ Incompatibility
 Features
 --------
 
+* #119: update: Check the syntax of the existing po files before updating them,
+  and stop without updating if errors are found. Use ``--no-check-syntax`` to
+  skip the check.
+
 Bug Fixes
 ---------
 
