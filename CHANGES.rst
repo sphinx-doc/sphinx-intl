@@ -17,6 +17,8 @@ Features
 Bug Fixes
 ---------
 
+* Do not add the ``python-format`` flag to messages containing ``%`` (#58)
+
 Documentation
 -------------
 

@@ -18,7 +18,14 @@ def load_po(filename, **kwargs):
     # To decode lines by babel, read po file as binary mode and specify charset for
     # read_po function.
     with open(filename, "rb") as f:  # FIXME: encoding VS charset
-        return pofile.read_po(f, charset=charset, **kwargs)
+        cat = pofile.read_po(f, charset=charset, **kwargs)
+
+    # Babel adds the "python-format" flag to every message containing "%",
+    # but messages come from reST documents, not from Python source code.
+    # See https://github.com/python-babel/babel/issues/35
+    for msg in cat:
+        msg.flags.discard("python-format")
+    return cat
 
 
 def dump_po(filename, catalog, **kwargs):
