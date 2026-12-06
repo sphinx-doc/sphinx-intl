@@ -204,3 +204,49 @@ def test_stat_fails_when_a_message_is_fuzzy(temp):
 def test_build(temp):
     result = runner.invoke(commands.build, ['--locale-dir', 'locale'])
     assert result.exit_code == 0
+
+
+def test_update_previous(temp):
+    with open('_build/locale/README.pot') as f:
+        template = f.read()
+
+    po_dir = os.path.join('locale', 'ja', 'LC_MESSAGES')
+    po_file = os.path.join(po_dir, 'README.po')
+
+    with open('_build/locale/README.pot', 'w') as f:
+        f.write(template)
+        f.write('\nmsgid "Hello Sphinx world"\nmsgstr ""\n')
+
+    r1 = runner.invoke(commands.update, ['-d', 'locale', '-p', '_build/locale', '-l', 'ja'])
+    assert r1.exit_code == 0
+
+    with open(po_file) as f:
+        contents = f.read()
+    contents = contents.replace(
+        'msgid "Hello Sphinx world"\nmsgstr ""',
+        'msgid "Hello Sphinx world"\nmsgstr "translated"',
+    )
+    with open(po_file, 'w') as f:
+        f.write(contents)
+
+    with open('_build/locale/README.pot', 'w') as f:
+        f.write(template)
+        f.write('\nmsgid "Hello Sphinx World"\nmsgstr ""\n')
+
+    r2 = runner.invoke(commands.update, ['-d', 'locale', '-p', '_build/locale', '--previous'])
+    assert r2.exit_code == 0
+
+    with open(po_file) as f:
+        contents = f.read()
+    assert '#| msgid "Hello Sphinx world"\n' in contents
+    assert '#, fuzzy' in contents
+
+    with open('_build/locale/README.pot', 'w') as f:
+        f.write(template)
+        f.write('\nmsgid "Hello Sphinx WORLD"\nmsgstr ""\n')
+
+    r3 = runner.invoke(commands.update, ['-d', 'locale', '-p', '_build/locale'])
+    assert r3.exit_code == 0
+
+    with open(po_file) as f:
+        assert '#|' not in f.read()

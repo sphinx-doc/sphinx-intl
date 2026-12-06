@@ -14,6 +14,8 @@ Incompatibility
 Features
 --------
 
+* Add ``--previous`` option to ``update`` to keep previous msgids of fuzzy messages (#121)
+
 Bug Fixes
 ---------
 

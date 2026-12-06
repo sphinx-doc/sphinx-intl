@@ -32,6 +32,7 @@ class UpdateItem:
     lang: str
     line_width: int
     ignore_obsolete: bool
+    include_previous: bool = False
 
 
 @dataclasses.dataclass(frozen=True)
@@ -57,6 +58,7 @@ def _update_single_file(update_item: UpdateItem):
                 cat,
                 width=update_item.line_width,
                 ignore_obsolete=update_item.ignore_obsolete,
+                include_previous=update_item.include_previous,
             )
             return UpdateResult(update_item.po_file, "update", len(added), len(deleted))
         else:
@@ -73,7 +75,13 @@ def _update_single_file(update_item: UpdateItem):
 
 
 def update(
-    locale_dir, pot_dir, languages, line_width=76, ignore_obsolete=False, jobs=0
+    locale_dir,
+    pot_dir,
+    languages,
+    line_width=76,
+    ignore_obsolete=False,
+    jobs=0,
+    include_previous=False,
 ):
     """
     Update specified language's po files from pot.
@@ -84,6 +92,7 @@ def update(
     :param number line_width: maximum line width of po files
     :param bool ignore_obsolete: ignore obsolete entries in po files
     :param number jobs: number of CPUs to use
+    :param bool include_previous: keep previous msgids of fuzzy messages
     :return: {'create': 0, 'update': 0, 'notchanged': 0}
     :rtype: dict
     """
@@ -105,7 +114,14 @@ def update(
                 po_dir = os.path.join(locale_dir, lang, "LC_MESSAGES")
                 po_file = os.path.join(po_dir, basename + ".po")
                 to_translate.append(
-                    UpdateItem(po_file, pot_file, lang, line_width, ignore_obsolete)
+                    UpdateItem(
+                        po_file,
+                        pot_file,
+                        lang,
+                        line_width,
+                        ignore_obsolete,
+                        include_previous,
+                    )
                 )
 
     with mp.Pool(processes=jobs or None) as pool:
