@@ -176,6 +176,14 @@ option_no_obsolete = click.option(
     help="Remove obsolete #~ messages.",
 )
 
+option_previous = click.option(
+    "--previous",
+    envvar=ENVVAR_PREFIX + "_PREVIOUS",
+    is_flag=True,
+    default=False,
+    help="Keep the previous msgids of fuzzy-matched messages as #| comments.",
+)
+
 option_transifex_token = click.option(
     "--transifex-token",
     envvar=ENVVAR_PREFIX + "_TRANSIFEX_TOKEN",
@@ -280,8 +288,9 @@ def main(ctx, config, tag):
 @option_language
 @option_line_width
 @option_no_obsolete
+@option_previous
 @option_jobs
-def update(locale_dir, pot_dir, language, line_width, no_obsolete, jobs):
+def update(locale_dir, pot_dir, language, line_width, no_obsolete, previous, jobs):
     """
     Update specified language's po files from pot.
 
@@ -315,6 +324,7 @@ def update(locale_dir, pot_dir, language, line_width, no_obsolete, jobs):
         languages,
         line_width,
         ignore_obsolete=no_obsolete,
+        include_previous=previous,
         jobs=jobs,
     )
 
