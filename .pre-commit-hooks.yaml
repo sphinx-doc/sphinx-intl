@@ -1,0 +1,8 @@
+- id: sphinx-intl-update
+  name: sphinx-intl update
+  description: Update the .po files from the .pot files (run `sphinx-build -b gettext` first).
+  entry: sphinx-intl update
+  language: python
+  files: \.pot$
+  pass_filenames: false
+  args: [-d, locales]
