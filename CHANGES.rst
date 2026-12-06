@@ -14,6 +14,8 @@ Incompatibility
 Features
 --------
 
+* Add a pre-commit hook ``sphinx-intl-update`` (#84)
+
 Bug Fixes
 ---------
 

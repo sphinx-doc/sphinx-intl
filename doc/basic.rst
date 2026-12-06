@@ -30,6 +30,23 @@ You need to use `tx` command for below features:
 .. _Transifex Client: https://github.com/transifex/cli
 
 
+pre-commit
+==========
+
+sphinx-intl provides a `pre-commit <https://pre-commit.com/>`_ hook that runs
+``sphinx-intl update`` when ``.pot`` files change. Add it to your
+``.pre-commit-config.yaml``::
+
+   repos:
+     - repo: https://github.com/sphinx-doc/sphinx-intl
+       rev: v2.5.0  # use the latest release tag
+       hooks:
+         - id: sphinx-intl-update
+           args: [-d, locales, -p, _build/gettext, -l, ja]
+
+Run ``sphinx-build -b gettext`` to refresh the ``.pot`` files before committing.
+
+
 Installation
 =============
 
