@@ -14,6 +14,9 @@ Incompatibility
 Features
 --------
 
+* #126: update-txconfig-resources: Add ``--minimum-perc`` option to set
+  ``minimum_perc`` of the resources added to ``.tx/config``.
+
 Bug Fixes
 ---------
 

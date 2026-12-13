@@ -384,8 +384,22 @@ def create_txconfig():
 @option_transifex_project_name
 @option_locale_dir
 @option_pot_dir
+@click.option(
+    "--minimum-perc",
+    envvar=ENVVAR_PREFIX + "_MINIMUM_PERC",
+    type=click.IntRange(0, 100),
+    default=0,
+    metavar="<PERCENT>",
+    show_default=True,
+    help="Set `minimum_perc` of each resource added to `./.tx/config`. "
+    "`tx pull` skips translations that are less complete than this percentage.",
+)
 def update_txconfig_resources(
-    transifex_organization_name, transifex_project_name, locale_dir, pot_dir
+    transifex_organization_name,
+    transifex_project_name,
+    locale_dir,
+    pot_dir,
+    minimum_perc,
 ):
     """
     Update resource sections of `./.tx/config`.
@@ -394,7 +408,11 @@ def update_txconfig_resources(
         pot_dir = os.path.join(locale_dir, "pot")
 
     transifex.update_txconfig_resources(
-        transifex_organization_name, transifex_project_name, locale_dir, pot_dir
+        transifex_organization_name,
+        transifex_project_name,
+        locale_dir,
+        pot_dir,
+        minimum_perc,
     )
 
 
