@@ -63,3 +63,18 @@ def test_locale_dirs_default_value(tmp_path: Path):
     called_locale_dir = mock_update.call_args[0][0]
     expected_locale_dir = str(tmp_path / 'locales')
     assert called_locale_dir == expected_locale_dir
+
+
+def test_no_conf_py_uses_option_defaults(tmp_path: Path, monkeypatch):
+    """Without a conf.py, unset values must not override the option defaults.
+
+    Regression test: with click >= 8.4 a ``None`` in ``default_map`` was passed
+    on as the option value, so ``update`` crashed with a ``TypeError``.
+    """
+    monkeypatch.chdir(tmp_path)
+
+    result = CliRunner().invoke(main, ['update'])
+
+    assert not isinstance(result.exception, TypeError), result.exception
+    assert result.exit_code == 2
+    assert "'locales/pot' does not exist" in result.output
