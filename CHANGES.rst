@@ -20,6 +20,9 @@ Features
 Bug Fixes
 ---------
 
+* #151: Fix ``TypeError`` when running a command in a directory without
+  ``conf.py``; unset values no longer override the option defaults.
+
 Documentation
 -------------
 

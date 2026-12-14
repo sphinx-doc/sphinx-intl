@@ -255,7 +255,7 @@ def main(ctx, config, tag):
                 f"Project name loaded from .tx/config: {ctx.transifex_project_name}"
             )
 
-    ctx.default_map = {
+    default_map = {
         "update": {
             "locale_dir": ctx.locale_dir,
             "pot_dir": ctx.pot_dir,
@@ -271,6 +271,13 @@ def main(ctx, config, tag):
             "pot_dir": ctx.pot_dir,
             "transifex_project_name": ctx.transifex_project_name,
         },
+    }
+
+    # Drop unset (None) values so that they do not override the option
+    # defaults; click >= 8.4 treats a None in default_map as an explicit value.
+    ctx.default_map = {
+        cmd: {k: v for k, v in opts.items() if v is not None}
+        for cmd, opts in default_map.items()
     }
 
 
