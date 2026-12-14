@@ -20,6 +20,9 @@ Features
 Bug Fixes
 ---------
 
+* #5: update-txconfig-resources: Always use '/' as the path separator in
+  ``.tx/config`` (it was a backslash on Windows).
+
 Documentation
 -------------
 
