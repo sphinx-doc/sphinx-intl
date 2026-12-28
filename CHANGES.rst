@@ -20,6 +20,9 @@ Features
 Bug Fixes
 ---------
 
+* Find the languages when the path of the locale directory contains ``[``, ``]``,
+  ``*`` or ``?``.
+
 Documentation
 -------------
 

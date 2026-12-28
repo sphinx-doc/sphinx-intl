@@ -1,7 +1,7 @@
 import dataclasses
 import multiprocessing as mp
 import os
-from glob import glob
+from glob import escape, glob
 
 import click
 
@@ -15,7 +15,7 @@ from .pycompat import relpath
 def get_lang_dirs(path):
     dirs = [
         relpath(d, path)
-        for d in glob(path + "/[a-z]*")
+        for d in glob(escape(path) + "/[a-z]*")
         if os.path.isdir(d) and not d.endswith("pot")
     ]
     return (tuple(dirs),)

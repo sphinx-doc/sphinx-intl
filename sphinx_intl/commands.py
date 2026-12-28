@@ -10,7 +10,7 @@ Sphinx utility that make it easy to translate and to apply translation.
 import os
 import re
 import warnings
-from glob import glob
+from glob import escape, glob
 
 import click
 from sphinx.util.tags import Tags
@@ -52,7 +52,7 @@ def read_config(path, passed_tags):
 def get_lang_dirs(path):
     dirs = [
         relpath(d, path)
-        for d in glob(path + "/[a-z]*")
+        for d in glob(escape(path) + "/[a-z]*")
         if os.path.isdir(d) and not d.endswith("pot")
     ]
     return (tuple(dirs),)

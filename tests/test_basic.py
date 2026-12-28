@@ -9,7 +9,7 @@
 """
 from unittest import mock
 
-from sphinx_intl import basic
+from sphinx_intl import basic, commands
 
 
 def test_update_simple(temp):
@@ -73,3 +73,11 @@ def test_build_mo_on_another_location(load_po, write_mo, temp):
     assert load_po.call_args[0][0].endswith('README.po')
     assert write_mo.call_args[0][0].startswith('mo_dir')
     assert write_mo.call_args[0][0].endswith('README.mo')
+
+
+def test_get_lang_dirs_with_brackets_in_path(tmp_path):
+    locale_dir = tmp_path / "docs [v2]"
+    (locale_dir / "ja").mkdir(parents=True)
+
+    assert commands.get_lang_dirs(str(locale_dir)) == (("ja",),)
+    assert basic.get_lang_dirs(str(locale_dir)) == (("ja",),)
